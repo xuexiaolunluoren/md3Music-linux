@@ -1,6 +1,7 @@
 #include "my_application.h"
 
 #include <flutter_linux/flutter_linux.h>
+#include <gio/gio.h>
 #include <gmodule.h>
 
 #include "flutter/generated_plugin_registrant.h"
@@ -130,6 +131,25 @@ static GtkWidget* tray_append_item(GtkWidget* menu, const gchar* label,
   return item;
 }
 
+// 系统托盘的 AppIndicator 库通过 StatusNotifierWatcher 注册图标。若桌面没有
+// 提供 watcher（例如未启用 AppIndicator 扩展的 GNOME），库虽然能加载但图标
+// 无处显示，关闭窗口隐藏后用户就找不回应用。因此先确认 session bus 上有
+// watcher，没有则按「无托盘」处理：不创建图标，关闭窗口正常退出。
+static gboolean tray_watcher_available() {
+  g_autoptr(GDBusConnection) connection =
+      g_bus_get_sync(G_BUS_TYPE_SESSION, nullptr, nullptr);
+  if (connection == nullptr) return FALSE;
+  g_autoptr(GVariant) reply = g_dbus_connection_call_sync(
+      connection, "org.freedesktop.DBus", "/org/freedesktop/DBus",
+      "org.freedesktop.DBus", "NameHasOwner",
+      g_variant_new("(s)", "org.kde.StatusNotifierWatcher"),
+      G_VARIANT_TYPE("(b)"), G_DBUS_CALL_FLAGS_NONE, 500, nullptr, nullptr);
+  if (reply == nullptr) return FALSE;
+  gboolean has_owner = FALSE;
+  g_variant_get(reply, "(b)", &has_owner);
+  return has_owner;
+}
+
 static void setup_tray_indicator(const gchar* icon_path) {
   static gboolean tried = FALSE;
   if (tried) return;
@@ -156,6 +176,11 @@ static void setup_tray_indicator(const gchar* icon_path) {
   if (indicator_new == nullptr || g_indicator_set_status == nullptr ||
       g_indicator_set_menu == nullptr) {
     g_message("MD3Music: AppIndicator 符号缺失，系统托盘已禁用");
+    return;
+  }
+  if (!tray_watcher_available()) {
+    g_message(
+        "MD3Music: 未检测到 StatusNotifierWatcher，系统托盘已禁用（关闭窗口将退出）");
     return;
   }
   const gchar* icon = (icon_path != nullptr && *icon_path != '\0')

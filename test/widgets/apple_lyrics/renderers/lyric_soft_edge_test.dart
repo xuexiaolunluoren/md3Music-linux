@@ -24,7 +24,8 @@ void main() {
     addTearDown(() => LyricPreferences.instance.reset());
   });
 
-  test('关闭柔边：样式仍是普通 color 绘制', () {
+  test('关闭柔边：样式仍是普通 color 绘制', () async {
+    await LyricPreferences.instance.setSoftEdgeAntiAlias(false);
     final TextStyle style = LyricLayout.paintStyle(
       fontSize: 30,
       height: 1.2,
@@ -61,6 +62,8 @@ void main() {
     const double rowHeight = 1.4;
     const double wordWidth = 32;
 
+    // 先显式关闭柔边，确保「关闭基线」不随平台默认值变化。
+    await LyricPreferences.instance.setSoftEdgeAntiAlias(false);
     final ui.Image? sharp = await renderer.debugRenderWordGlyphForTest(
       text: '日',
       fontSize: fontSize,

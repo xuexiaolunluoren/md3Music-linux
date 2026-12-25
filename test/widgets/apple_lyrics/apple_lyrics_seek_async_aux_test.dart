@@ -112,19 +112,24 @@ void main() {
     final double intOff0 = s.interludeOffsetBeforeForTest(i) as double;
     final double intOff1 = s.interludeOffsetBeforeForTest(i + 1) as double;
     final double dlt0 = s.auxDeltaBeforeForTest(i) as double;
-    final double dlt1 = s.auxDeltaBeforeForTest(i + 1) as double;
-    // 收敛态下无级联偏移，tops = 屏 y − 间奏偏移 − 副行累计 − posY
+    // 收敛态下无级联偏移：
+    // tops0 = 行 i 的静态顶（扣掉它上方所有副行累计高度）；
+    // nextVisualTop = 行 i+1 的实际屏幕顶（保留行 i 副行展开带来的下移），
+    // 这样副行底边与次行顶边才是同一坐标系下的真实间距。
     final double tops0 = y0Screen - intOff0 - dlt0 - posY;
-    final double tops1 = y1Screen - intOff1 - dlt1 - posY;
+    final double nextVisualTop = y1Screen - intOff1 - posY;
     // 单视觉行主文本：行高 = 字号 × lineHeight（与间奏占位同口径）
     final double mainH = s.interludePlaceholderHeightForTest as double;
     final double p = s.auxProgressForTest(i) as double;
     final double auxH = s.auxSubHeightForTest(i) as double;
     // 副行行内容高度：单行翻译（此处夹具翻译均单行）
     final double modelRows = transFs * LyricLayout.translationLineHeight;
-    final double auxBottom =
-        tops0 + mainH + transFs * 0.3 + auxH * (p - 1.0) + modelRows;
-    return auxBottom - tops1;
+    // 没有副行文本时 auxSubHeight=0，此时不存在副行，底边就是主行底边；
+    // 不能把「模型单行副行高度」套到无翻译的行上，否则会把正常行距误判为压行。
+    final double auxBottom = auxH > 0
+        ? tops0 + mainH + transFs * 0.3 + auxH * (p - 1.0) + modelRows
+        : tops0 + mainH;
+    return auxBottom - nextVisualTop;
   }
 
   group('副行几何不变量：早首行 + 异步翻译 + 连续 seek（确定性）', () {

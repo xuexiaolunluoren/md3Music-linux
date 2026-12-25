@@ -919,6 +919,7 @@ void main() {
     test('sweep 模式：真的走 saveLayer + 4 停渐变 drawRect（不是退化均匀色）', () async {
       SharedPreferences.setMockInitialValues(<String, Object>{});
       await LyricPreferences.instance.setFillMode(LyricFillMode.sweep);
+      await LyricPreferences.instance.setSoftEdgeAntiAlias(false);
       addTearDown(() => LyricPreferences.instance.reset());
 
       renderer.setLineState(isActive: true, scale: LyricLayout.activeScale);

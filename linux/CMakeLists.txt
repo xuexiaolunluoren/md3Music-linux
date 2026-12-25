@@ -72,7 +72,7 @@ file(GLOB_RECURSE KUGOU_SERVER_RUST_SOURCES CONFIGURE_DEPENDS
   "${KUGOU_SERVER_RUST_DIR}/Cargo.lock")
 add_custom_command(
   OUTPUT "${KUGOU_SERVER_SO}"
-  COMMAND "${CARGO_EXECUTABLE}" build --release --manifest-path "${KUGOU_SERVER_RUST_DIR}/Cargo.toml"
+  COMMAND "${CARGO_EXECUTABLE}" build --release --locked --manifest-path "${KUGOU_SERVER_RUST_DIR}/Cargo.toml"
   COMMAND "${CMAKE_COMMAND}" -E copy "${KUGOU_SERVER_RUST_DIR}/target/release/libkugou_server.so" "${KUGOU_SERVER_SO}"
   DEPENDS ${KUGOU_SERVER_RUST_SOURCES}
   COMMENT "Building embedded Rust API server (libkugou_server.so)"

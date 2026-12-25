@@ -2,7 +2,7 @@
 # MD3Music Linux 启动器：跨发行版运行时自检 + libmpv 兼容链接。
 #
 # 预编译包在 Ubuntu 22.04（glibc 2.35）上构建，目标运行环境为 2022 年以后的主流
-# x86_64 桌面发行版（glibc >= 2.34）。各发行版 libmpv 的 soname 不同（Ubuntu 22.04
+# x86_64 glibc 桌面发行版（glibc >= 2.34）。各发行版 libmpv 的 soname 不同（Ubuntu 22.04
 # 为 libmpv.so.1，Arch/Fedora/openSUSE 及 Ubuntu 24.04 为 libmpv.so.2），而 Flutter
 # 插件 libmedia_kit_video_plugin.so 链接时记录了 libmpv.so.1，因此这里在目标机器上
 # 实际查找可用的 libmpv 并创建兼容链接，避免把构建机的绝对路径写死进 tar 包。
@@ -19,10 +19,41 @@ die() {
 
 LIB_DIRS="/usr/lib/x86_64-linux-gnu /usr/lib64 /usr/lib /lib/x86_64-linux-gnu /lib64 /usr/local/lib"
 
+print_install_help() {
+  cat >&2 <<'MSG'
+请按发行版安装缺少的运行库（包名以系统软件源为准）：
+  Debian 12:                 sudo apt install libgtk-3-0 libsecret-1-0 libmpv2
+  Ubuntu 22.04 / Mint 21:    sudo apt install libgtk-3-0 libsecret-1-0 libmpv1
+  Debian 13 / Ubuntu 24.04+: sudo apt install libgtk-3-0t64 libsecret-1-0 libmpv2
+  Fedora:                    sudo dnf install gtk3 libsecret mpv-libs
+  RHEL / Rocky 9:            sudo dnf install epel-release && sudo dnf install gtk3 libsecret mpv-libs
+  Arch / Manjaro / CachyOS:  sudo pacman -S gtk3 libsecret mpv
+  openSUSE:                  sudo zypper install gtk3 libsecret-1-0 libmpv2
+MSG
+}
+
+# 非登录 shell（例如部分桌面启动器）的 PATH 可能不含 /sbin。
+find_ldconfig() {
+  if command -v ldconfig >/dev/null 2>&1; then
+    command -v ldconfig
+    return 0
+  fi
+  local p
+  for p in /sbin/ldconfig /usr/sbin/ldconfig; do
+    if [ -x "$p" ]; then
+      printf '%s\n' "$p"
+      return 0
+    fi
+  done
+  return 1
+}
+
+LDCONFIG="$(find_ldconfig || true)"
+
 has_soname() {
   local soname="$1" d
-  if command -v ldconfig >/dev/null 2>&1; then
-    if ldconfig -p 2>/dev/null | awk -v s="$soname" '$1 == s { found = 1 } END { exit !found }'; then
+  if [ -n "$LDCONFIG" ]; then
+    if "$LDCONFIG" -p 2>/dev/null | awk -v s="$soname" '$1 == s { found = 1 } END { exit !found }'; then
       return 0
     fi
   fi
@@ -34,9 +65,9 @@ has_soname() {
 
 find_libmpv() {
   local soname p d
-  if command -v ldconfig >/dev/null 2>&1; then
+  if [ -n "$LDCONFIG" ]; then
     for soname in libmpv.so.1 libmpv.so.2; do
-      p="$(ldconfig -p 2>/dev/null | awk -v s="$soname" '$1 == s && $0 ~ /x86-64/ { print $NF; exit }')"
+      p="$("$LDCONFIG" -p 2>/dev/null | awk -v s="$soname" '$1 == s && $0 ~ /x86-64/ { print $NF; exit }' || true)"
       if [ -n "${p:-}" ] && [ -e "$p" ]; then
         printf '%s\n' "$p"
         return 0
@@ -54,35 +85,38 @@ find_libmpv() {
   return 1
 }
 
-# 1) glibc 版本下限：bundle 中二进制最高需要 GLIBC_2.34。
-if command -v ldd >/dev/null 2>&1; then
-  glibc="$(ldd --version 2>/dev/null | head -n 1 | awk '{print $NF}')"
-  case "$glibc" in
-    *[!0-9.]*|'') ;;
-    *)
-      major="${glibc%%.*}"
-      rest="${glibc#*.}"
-      minor="${rest%%.*}"
-      if [ "$major" -lt 2 ] || { [ "$major" -eq 2 ] && [ "$minor" -lt 34 ]; }; then
-        die "需要 glibc >= 2.34（当前 $glibc）。支持 Ubuntu 22.04+、Debian 12+、Fedora 36+、Arch/Manjaro/CachyOS、openSUSE Tumbleweed、RHEL/Rocky 9+ 等；更老的发行版请从源码重新构建。"
-      fi
-      ;;
-  esac
+# 1) 仅支持 x86_64 glibc（排除 Alpine/musl、NixOS 等非 FHS 系统），并检查 glibc 版本下限。
+GLIBC_LOADER=""
+for p in /lib64/ld-linux-x86-64.so.2 /lib/x86_64-linux-gnu/ld-linux-x86-64.so.2 /usr/lib64/ld-linux-x86-64.so.2; do
+  if [ -e "$p" ]; then
+    GLIBC_LOADER="$p"
+    break
+  fi
+done
+if [ -z "$GLIBC_LOADER" ]; then
+  die "未找到 glibc 动态加载器 ld-linux-x86-64.so.2。预编译包仅支持 x86_64 glibc 发行版，不支持 Alpine（musl）、NixOS 等系统；请从源码重新构建。"
 fi
+glibc="$("$GLIBC_LOADER" --version 2>/dev/null | head -n 1 | awk '{print $NF}' || true)"
+glibc="${glibc%.}"
+case "$glibc" in
+  *[!0-9.]*|'') ;;
+  *)
+    major="${glibc%%.*}"
+    rest="${glibc#*.}"
+    minor="${rest%%.*}"
+    if [ "$major" -lt 2 ] || { [ "$major" -eq 2 ] && [ "$minor" -lt 34 ]; }; then
+      die "需要 glibc >= 2.34（当前 $glibc）。支持 Ubuntu 22.04+、Debian 12+、Fedora 36+、Arch/Manjaro/CachyOS、openSUSE Tumbleweed、RHEL/Rocky 9+ 等；更老的发行版请从源码重新构建。"
+    fi
+    ;;
+esac
 
-# 2) 系统依赖检查（GTK3 / libsecret 为硬依赖；AppIndicator 可选，缺失时自动降级为普通窗口）。
+# 2) 系统依赖检查（GTK3 / libsecret 为硬依赖；AppIndicator 可选，缺失或无托盘宿主时自动降级为普通窗口）。
 missing=""
 has_soname libgtk-3.so.0 || missing="$missing libgtk-3.so.0"
 has_soname libsecret-1.so.0 || missing="$missing libsecret-1.so.0"
 if [ -n "$missing" ]; then
-  cat >&2 <<MSG
-MD3Music 缺少运行库：$missing
-请按发行版安装（包名以系统软件源为准）：
-  Debian/Ubuntu: sudo apt install libgtk-3-0 libsecret-1-0 libmpv2   # Ubuntu 22.04 为 libmpv1
-  Fedora/RHEL:   sudo dnf install gtk3 libsecret mpv-libs
-  Arch/Manjaro:  sudo pacman -S gtk3 libsecret mpv
-  openSUSE:      sudo zypper install gtk3 libsecret-1-0 libmpv2
-MSG
+  printf 'MD3Music 缺少运行库：%s\n' "$missing" >&2
+  print_install_help
   exit 1
 fi
 
@@ -91,13 +125,8 @@ BUNDLE_MPV="$DIR/lib/libmpv.so.1"
 if [ ! -e "$BUNDLE_MPV" ]; then
   rm -f "$BUNDLE_MPV" 2>/dev/null || true
   if ! MPV="$(find_libmpv)"; then
-    cat >&2 <<'MSG'
-MD3Music 缺少 libmpv。请按发行版安装（包名以系统软件源为准）：
-  Debian/Ubuntu: sudo apt install libmpv2   # Ubuntu 22.04 为 libmpv1
-  Fedora/RHEL:   sudo dnf install mpv-libs
-  Arch/Manjaro:  sudo pacman -S mpv
-  openSUSE:      sudo zypper install libmpv2
-MSG
+    printf 'MD3Music 缺少 libmpv。\n' >&2
+    print_install_help
     exit 1
   fi
   if ln -sfn "$MPV" "$BUNDLE_MPV" 2>/dev/null && [ -e "$BUNDLE_MPV" ]; then

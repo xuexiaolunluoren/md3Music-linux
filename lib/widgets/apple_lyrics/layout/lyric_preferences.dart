@@ -419,7 +419,7 @@ class LyricPreferences extends ChangeNotifier {
   /// 下沿放到 0 让左侧行程充足；渲染侧对 <0.01 的值做极小平滑钳制，
   /// 避免 canvas.scale(0) 导致离屏模糊矩阵退化。
   static double get minInactiveScaleForCurrentPlatform =>
-      isPcDesktop || Platform.isAndroid ? 0.0 : minInactiveScale;
+      isPcDesktop || isAndroidPlatform ? 0.0 : minInactiveScale;
   static double get maxInactiveScaleForCurrentPlatform => maxInactiveScale;
   static double get defaultInactiveScaleForCurrentPlatform =>
       isPcDesktop ? 0.60 : defaultInactiveScale;
@@ -429,64 +429,64 @@ class LyricPreferences extends ChangeNotifier {
   /// 上沿保留原全局上限 0.65（当前行偏下），下沿由 0.15 放宽到 0.05
   /// （当前行更贴近顶部），使 0.35 正好落在正中、两侧各 0.30 行程。
   static double get minAlignPositionForCurrentPlatform =>
-      isPcDesktop || Platform.isAndroid ? 0.05 : minAlignPosition;
+      isPcDesktop || isAndroidPlatform ? 0.05 : minAlignPosition;
   static double get maxAlignPositionForCurrentPlatform =>
-      isPcDesktop || Platform.isAndroid ? 0.65 : maxAlignPosition;
+      isPcDesktop || isAndroidPlatform ? 0.65 : maxAlignPosition;
   static double get defaultAlignPositionForCurrentPlatform =>
-      isPcDesktop || Platform.isAndroid ? 0.35 : defaultAlignPosition;
+      isPcDesktop || isAndroidPlatform ? 0.35 : defaultAlignPosition;
 
   /// 已播字上浮高度（默认 1.7px，范围 0.0~3.4 关于 1.7 对称）。
   static double get minLiftHeightPxForCurrentPlatform =>
-      isPcDesktop || Platform.isAndroid ? 0.0 : minLiftHeightPx;
+      isPcDesktop || isAndroidPlatform ? 0.0 : minLiftHeightPx;
   static double get maxLiftHeightPxForCurrentPlatform =>
-      isPcDesktop || Platform.isAndroid ? 3.4 : maxLiftHeightPx;
+      isPcDesktop || isAndroidPlatform ? 3.4 : maxLiftHeightPx;
   static double get defaultLiftHeightPxForCurrentPlatform =>
-      isPcDesktop || Platform.isAndroid ? 1.7 : defaultLiftHeightPx;
+      isPcDesktop || isAndroidPlatform ? 1.7 : defaultLiftHeightPx;
 
   /// 间奏点水平起点（默认 1.5×字号，范围 0.0~3.0 关于 1.5 对称）。
   static double get minInterludeDotsStartXForCurrentPlatform =>
-      isPcDesktop || Platform.isAndroid ? 0.0 : minInterludeDotsStartX;
+      isPcDesktop || isAndroidPlatform ? 0.0 : minInterludeDotsStartX;
   static double get maxInterludeDotsStartXForCurrentPlatform =>
-      isPcDesktop || Platform.isAndroid ? 3.0 : maxInterludeDotsStartX;
+      isPcDesktop || isAndroidPlatform ? 3.0 : maxInterludeDotsStartX;
   static double get defaultInterludeDotsStartXForCurrentPlatform =>
-      isPcDesktop || Platform.isAndroid ? 1.5 : defaultInterludeDotsStartX;
+      isPcDesktop || isAndroidPlatform ? 1.5 : defaultInterludeDotsStartX;
 
   /// 间奏点半径（默认 0.18×字号，范围 0.04~0.32 关于 0.18 对称）。
   static double get minInterludeDotRadiusForCurrentPlatform =>
-      isPcDesktop || Platform.isAndroid ? 0.04 : minInterludeDotRadius;
+      isPcDesktop || isAndroidPlatform ? 0.04 : minInterludeDotRadius;
   static double get maxInterludeDotRadiusForCurrentPlatform =>
-      isPcDesktop || Platform.isAndroid ? 0.32 : maxInterludeDotRadius;
+      isPcDesktop || isAndroidPlatform ? 0.32 : maxInterludeDotRadius;
   static double get defaultInterludeDotRadiusForCurrentPlatform =>
-      isPcDesktop || Platform.isAndroid ? 0.18 : defaultInterludeDotRadius;
+      isPcDesktop || isAndroidPlatform ? 0.18 : defaultInterludeDotRadius;
 
   /// 间奏点间距（默认 0.90×字号，范围 0.30~1.50 关于 0.90 对称）。
   static double get minInterludeDotSpacingForCurrentPlatform =>
-      isPcDesktop || Platform.isAndroid ? 0.30 : minInterludeDotSpacing;
+      isPcDesktop || isAndroidPlatform ? 0.30 : minInterludeDotSpacing;
   static double get maxInterludeDotSpacingForCurrentPlatform =>
-      isPcDesktop || Platform.isAndroid ? 1.50 : maxInterludeDotSpacing;
+      isPcDesktop || isAndroidPlatform ? 1.50 : maxInterludeDotSpacing;
   static double get defaultInterludeDotSpacingForCurrentPlatform =>
-      isPcDesktop || Platform.isAndroid ? 0.90 : defaultInterludeDotSpacing;
+      isPcDesktop || isAndroidPlatform ? 0.90 : defaultInterludeDotSpacing;
 
   /// 错峰上限（默认 990ms，范围 0~1980 关于 990 对称）。
   ///
   /// 左端 0 = 完全不粘滞（负延迟与 0 语义相同，均立即释放，故无需再下探）；
   /// 右端 1980 贴近原全局上限 2000，保证两侧各 990ms 的等长行程。
   static double get minCascadeMaxDelayMsForCurrentPlatform =>
-      isPcDesktop || Platform.isAndroid ? 0 : minCascadeMaxDelayMs;
+      isPcDesktop || isAndroidPlatform ? 0 : minCascadeMaxDelayMs;
   static double get maxCascadeMaxDelayMsForCurrentPlatform =>
-      isPcDesktop || Platform.isAndroid ? 1980 : maxCascadeMaxDelayMs;
+      isPcDesktop || isAndroidPlatform ? 1980 : maxCascadeMaxDelayMs;
   static double get defaultCascadeMaxDelayMsForCurrentPlatform =>
-      isPcDesktop || Platform.isAndroid ? 990 : defaultCascadeMaxDelayMs;
+      isPcDesktop || isAndroidPlatform ? 990 : defaultCascadeMaxDelayMs;
 
   /// 错峰步长（默认 80ms，范围 0~160 关于 80 对称）。
   ///
   /// 左端 0 = 无逐行错峰；右端 160 为加快错峰保留行程。
   static double get minCascadeBaseStepMsForCurrentPlatform =>
-      isPcDesktop || Platform.isAndroid ? 0 : minCascadeBaseStepMs;
+      isPcDesktop || isAndroidPlatform ? 0 : minCascadeBaseStepMs;
   static double get maxCascadeBaseStepMsForCurrentPlatform =>
-      isPcDesktop || Platform.isAndroid ? 160 : maxCascadeBaseStepMs;
+      isPcDesktop || isAndroidPlatform ? 160 : maxCascadeBaseStepMs;
   static double get defaultCascadeBaseStepMsForCurrentPlatform =>
-      isPcDesktop || Platform.isAndroid ? 80 : defaultCascadeBaseStepMs;
+      isPcDesktop || isAndroidPlatform ? 80 : defaultCascadeBaseStepMs;
 
   /// 错峰衰减（默认 1.00，范围 0.50~1.50 关于 1.00 对称）。
   ///
@@ -494,16 +494,16 @@ class LyricPreferences extends ChangeNotifier {
   /// cascadeMaxDelay 裁剪，不会发散）；x>1 时衰减更快。
   /// 下沿取 0.50 而非 0，避免 1/x 在 x→0 时趋于无穷。
   static double get minCascadeDecayXForCurrentPlatform =>
-      isPcDesktop || Platform.isAndroid ? 0.50 : minCascadeDecayX;
+      isPcDesktop || isAndroidPlatform ? 0.50 : minCascadeDecayX;
   static double get maxCascadeDecayXForCurrentPlatform =>
-      isPcDesktop || Platform.isAndroid ? 1.50 : maxCascadeDecayX;
+      isPcDesktop || isAndroidPlatform ? 1.50 : maxCascadeDecayX;
   static double get defaultCascadeDecayXForCurrentPlatform =>
-      isPcDesktop || Platform.isAndroid ? 1.00 : defaultCascadeDecayX;
+      isPcDesktop || isAndroidPlatform ? 1.00 : defaultCascadeDecayX;
 
   /// 辉光固定时长（默认 1000ms，Android/Windows 范围 100~2000ms）。
   /// 下沿从原来的 500 放宽到 100，上沿拓展到 2000ms 以覆盖慢歌长音。
   static double get minGlowFixedThresholdMsForCurrentPlatform =>
-      isPcDesktop || Platform.isAndroid ? 100 : minGlowFixedThresholdMs;
+      isPcDesktop || isAndroidPlatform ? 100 : minGlowFixedThresholdMs;
   static double get maxGlowFixedThresholdMsForCurrentPlatform =>
       maxGlowFixedThresholdMs;
   static double get defaultGlowFixedThresholdMsForCurrentPlatform =>

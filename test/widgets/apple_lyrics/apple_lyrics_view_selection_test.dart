@@ -52,14 +52,15 @@ void main() {
     }
   }
 
-  /// 当前行（行 0）中心：初始定位后落在视口 35% 高度处（与字号无关，
-  /// 恒命中行 0，长按/点按定位都用它，避免依赖具体行高）
+  /// 当前行（行 0）主行文字中心：按歌词视图实际布局取行顶部与行高。
+  /// 带翻译副行时主行会被副行占位顶高，不能再用固定的 35% 视口高度。
   Offset lineZeroCenter(WidgetTester tester) {
-    final viewTop = tester.getTopLeft(find.byType(AppleLyricsView)).dy;
-    return Offset(
-      tester.getCenter(find.byType(AppleLyricsView)).dx,
-      viewTop + 600 * 0.35,
-    );
+    final view = find.byType(AppleLyricsView);
+    final viewTop = tester.getTopLeft(view).dy;
+    final state = tester.state(view) as dynamic;
+    final top = viewTop + (state.lineScreenYForTest(0) as double);
+    final height = state.lineHeightForTest(0) as double;
+    return Offset(tester.getCenter(view).dx, top + height / 2);
   }
 
   LyricSelectionState selectionOf(WidgetTester tester) =>

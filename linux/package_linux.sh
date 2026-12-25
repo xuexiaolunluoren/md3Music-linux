@@ -13,6 +13,14 @@ STAGE="$STAGE_ROOT/md3music-linux"
 rm -rf "$STAGE_ROOT"
 mkdir -p "$STAGE" "$ROOT/dist"
 tar -C "$BUNDLE" --exclude='*/.fuse*' --exclude='.fuse*' -cf - . | tar -C "$STAGE" -xf -
+# 分发二进制时随包附带许可证、免责声明和 Linux 使用说明（AGPL-3.0 合规）。
+for doc in LICENSE DISCLAIMER.md README.md; do
+  if [ ! -f "$ROOT/$doc" ]; then
+    echo "找不到 $ROOT/$doc" >&2
+    exit 1
+  fi
+  install -m 644 "$ROOT/$doc" "$STAGE/$doc"
+done
 tar -C "$STAGE_ROOT" -czf "$ROOT/dist/md3music-linux-x86_64.tar.gz" md3music-linux
 rm -rf "$STAGE_ROOT"
 ls -lh "$ROOT/dist/md3music-linux-x86_64.tar.gz"
