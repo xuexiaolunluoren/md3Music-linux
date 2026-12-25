@@ -28,6 +28,8 @@
 
 ## 安装与运行（预编译包）
 
+从 [Releases](https://github.com/xuexiaolunluoren/md3Music-linux/releases) 下载对应版本的预编译包（当前为 `md3music-linux-6.5.0-x86_64.tar.gz`，同页提供 `.sha256` 校验文件）。
+
 预编译包不携带任何发行版专属路径：`md3music` 是启动器脚本，会在目标机器上检查 glibc / GTK / libsecret，并把实际找到的 `libmpv.so.1` 或 `libmpv.so.2` 链接给 `libmedia_kit_video_plugin.so`。
 
 1. 安装运行库（按你的发行版选一行；包名已按各发行版实际仓库核对，GTK3 的 `t64` 是 64 位 `time_t` 迁移后的包名）：
@@ -59,7 +61,7 @@ sudo zypper install gtk3 libsecret-1-0 libmpv2
 
 ```bash
 mkdir -p ~/.local/opt
-tar -xzf md3music-linux-x86_64.tar.gz -C ~/.local/opt
+tar -xzf md3music-linux-6.5.0-x86_64.tar.gz -C ~/.local/opt
 ~/.local/opt/md3music-linux/install-desktop-entry.sh
 ```
 
@@ -105,10 +107,10 @@ sudo dnf install clang cmake ninja-build pkgconf-pkg-config patchelf gtk3-devel 
 flutter pub get
 flutter build linux --release
 bash linux/fix_bundle_runtime.sh   # 修正插件 RUNPATH、安装跨发行版启动器
-bash linux/package_linux.sh        # 生成 dist/md3music-linux-x86_64.tar.gz
+bash linux/package_linux.sh        # 生成 dist/md3music-linux-<版本>-x86_64.tar.gz 与 .sha256
 ```
 
-产物位于 `build/linux/x64/release/bundle/` 与 `dist/md3music-linux-x86_64.tar.gz`。`fix_bundle_runtime.sh` 会把真实 ELF 改名为 `md3music-bin`、安装 `md3music` 启动器，并移除构建机的 `libmpv` 绝对路径链接；测试或分发时请运行启动器 `./md3music`。更详细的技术说明见 [linux/README.md](linux/README.md)。
+产物位于 `build/linux/x64/release/bundle/` 与 `dist/md3music-linux-<版本>-x86_64.tar.gz`（当前版本为 `6.5.0`）。`fix_bundle_runtime.sh` 会把真实 ELF 改名为 `md3music-bin`、安装 `md3music` 启动器，并移除构建机的 `libmpv` 绝对路径链接；测试或分发时请运行启动器 `./md3music`。更详细的技术说明见 [linux/README.md](linux/README.md)。
 
 ## Linux 适配说明
 

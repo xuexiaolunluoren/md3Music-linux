@@ -9,7 +9,7 @@
 - `fix_bundle_runtime.sh`：构建后处理脚本——要求 `patchelf` 并把插件 RUNPATH 改为 `$ORIGIN`；将 ELF 主程序改名为 `md3music-bin`，安装启动器 `md3music` 并同步桌面入口脚本 `install-desktop-entry.sh`；删除 bundle 内残留的 `libmpv.so.1` 链接。
 - `desktop/md3music-launcher.sh`：跨发行版启动器——确认 x86_64 glibc 加载器存在（排除 Alpine/musl、NixOS）并检查 glibc ≥ 2.34 与 GTK3/libsecret；运行时按 `ldconfig`（含 `/sbin` 回退）或常见库目录查找 `libmpv.so.1` / `libmpv.so.2` 并创建兼容链接（安装目录只读时退回 `$XDG_RUNTIME_DIR` 或临时目录）；最后 `exec md3music-bin`。
 - `desktop/install-desktop-entry.sh`：注册当前用户桌面入口（`~/.local/share/applications/md3music.desktop`），并把 512×512 图标安装到 `hicolor/512x512/apps/`。
-- `package_linux.sh`：生成 `dist/md3music-linux-x86_64.tar.gz`（顶级目录 `md3music-linux/`，不包含绝对 `libmpv` 链接，附带 `README.md`、`LICENSE`、`DISCLAIMER.md`）。
+- `package_linux.sh`：生成 `dist/md3music-linux-<version>-x86_64.tar.gz` 与 `.sha256`（当前为 `md3music-linux-6.5.0-x86_64.tar.gz`；顶级目录 `md3music-linux/`，不包含绝对 `libmpv` 链接，附带 `README.md`、`LICENSE`、`DISCLAIMER.md`），并保留固定名 `md3music-linux-x86_64.tar.gz` 兼容旧链接。
 
 ## 构建
 
@@ -22,7 +22,7 @@ bash linux/fix_bundle_runtime.sh
 bash linux/package_linux.sh
 ```
 
-产物：`build/linux/x64/release/bundle/` 与 `dist/md3music-linux-x86_64.tar.gz`。
+产物：`build/linux/x64/release/bundle/` 与 `dist/md3music-linux-<version>-x86_64.tar.gz`（当前为 `md3music-linux-6.5.0-x86_64.tar.gz`）及 `.sha256`。
 
 ## 本次移植的主要改动
 
