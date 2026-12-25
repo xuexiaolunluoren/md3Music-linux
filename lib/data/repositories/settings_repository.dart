@@ -2675,13 +2675,16 @@ class SettingsRepository {
   static const String _keyDynamicAlbumCoverOnMobile =
       'settings_dynamic_album_cover_on_mobile';
 
-  /// 全屏播放器专辑动态封面开关，默认开启。
+  /// 全屏播放器专辑动态封面开关，默认开启；Linux 版固定关闭（见
+  /// [supportsDynamicAlbumCover] 的性能原因）。
   Future<bool> getDynamicAlbumCover() async {
+    if (!supportsDynamicAlbumCover) return false;
     final prefs = await SharedPreferences.getInstance();
     return prefs.getBool(_keyDynamicAlbumCover) ?? true;
   }
 
   Future<void> setDynamicAlbumCover(bool value) async {
+    if (!supportsDynamicAlbumCover) return;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_keyDynamicAlbumCover, value);
     if (isPcDesktop) windowsLiveSettingsRevision.value++;

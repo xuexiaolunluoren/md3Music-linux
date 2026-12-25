@@ -1,62 +1,65 @@
-# Linux 桌面版（x86_64）
+# Linux 桌面移植技术说明（x86_64）
 
-Linux 桌面版基于 Flutter GTK runner，复用现有 Dart UI 代码，通过 `media_kit`（libmpv）提供音频与视频后端，并接入 MPRIS2 系统媒体控制与 AppIndicator 系统托盘。
+本目录是 MD3Music 的非官方 Linux 桌面适配：Flutter GTK3 runner + `media_kit`（系统 libmpv）+ 内嵌 Rust API 服务，提供 MPRIS2 与 AppIndicator 托盘。用户向说明、发行版支持范围与安装步骤见仓库根目录 [README.md](../README.md)。
+
+## 文件布局
+
+- `runner/`：GTK3 runner（`my_application.cc` 负责窗口、单实例、AppIndicator 托盘与恢复窗口；`main.cc` 入口）。`runner/CMakeLists.txt` 提前链接系统 `libgcc_s`（见下文「播放崩溃修复」）。
+- `CMakeLists.txt`：复用 Flutter Linux 构建，并自动 `cargo build --release` 构建 `kugou_api_server/rust`，把 `libkugou_server.so` 安装进 `bundle/lib/`。
+- `fix_bundle_runtime.sh`：构建后处理脚本——把插件 RUNPATH 改为 `$ORIGIN`；将 ELF 主程序改名为 `md3music-bin` 并安装启动器 `md3music`；删除 bundle 内残留的 `libmpv.so.1` 链接。
+- `desktop/md3music-launcher.sh`：跨发行版启动器——检查 glibc ≥ 2.34 与 GTK3/libsecret；运行时按 `ldconfig`/常见库目录查找 `libmpv.so.1` 或 `libmpv.so.2` 并创建兼容链接（安装目录只读时退回 `$XDG_RUNTIME_DIR`）；最后 `exec md3music-bin`。
+- `desktop/install-desktop-entry.sh`：注册当前用户桌面入口（`~/.local/share/applications/md3music.desktop`）。
+- `package_linux.sh`：生成 `dist/md3music-linux-x86_64.tar.gz`（顶级目录 `md3music-linux/`，不包含绝对 `libmpv` 链接）。
 
 ## 构建
 
-依赖：
-
-- Flutter 3.47.0+（已验证 3.50.1 / Dart 3.14.0）
-- Rust stable（`cargo`；CMake 会自动构建 `kugou_api_server/rust` 并打包 `lib/libkugou_server.so`）
-- clang、CMake、Ninja、pkg-config、GTK3 开发包（`gtk+-3.0`）
-- `patchelf`（用于打包前修正插件 RUNPATH）
-- 运行时需要 `mpv` / `libmpv.so.2`；系统托盘可选，需要 `libayatana-appindicator3.so.1`
-
-Arch / CachyOS 示例：
-
-```bash
-sudo pacman -S --needed clang cmake ninja pkgconf gtk3 mpv libayatana-appindicator patchelf
-```
-
-构建：
+依赖：Flutter 3.47.0+（验证 3.50.1）、Rust stable、clang、CMake、Ninja、pkg-config、patchelf，以及 GTK3 / libsecret / jsoncpp / libmpv / GStreamer / PulseAudio / ALSA / libayatana-appindicator3 开发包。各发行版包名与构建命令见根目录 README。
 
 ```bash
 flutter pub get
 flutter build linux --release
 bash linux/fix_bundle_runtime.sh
+bash linux/package_linux.sh
 ```
 
-构建产物位于 `build/linux/x64/release/bundle/`：
-
-- `md3music`：主程序
-- `lib/libkugou_server.so`：CMake 自动从源码构建的内嵌 Rust API 服务器
-- `data/md3music.png`：复用 `web/icons/Icon-512.png` 的应用图标
-- `install-desktop-entry.sh`：可选，将应用注册到当前用户的 `~/.local/share/applications`
+产物：`build/linux/x64/release/bundle/` 与 `dist/md3music-linux-x86_64.tar.gz`。
 
 ## 本次移植的主要改动
 
 - 新增 `linux/` Flutter GTK runner（应用 ID `com.md3music.md3music`，默认窗口 1280×800，最小 960×640）。
-- 新增 `lib/core/platform_capabilities.dart` 的 `isLinuxDesktop` / `isPcDesktop`，将桌面双侧栏、键鼠/滚轮/右键交互、桌面设置等平台门控从 Windows 扩展到 Linux；Windows 专属能力（更新、任务栏进度、WASAPI/Viper 等）在 Linux 隐藏或降级。
-- 音频：`just_audio_media_kit` + `media_kit_libs_linux`，在 `main.dart` 仅对 Linux 启用。
-- 视频：`video_player_media_kit`，统一走 libmpv。
-- 内嵌 Rust API 服务器：`kugou_api_server/rust` 新增 `tls_roots.rs`，以 `webpki-roots` 为底，非 Android 平台支持通过 `SSL_CERT_FILE` 追加系统/代理 CA；修复在线接口 `UnknownIssuer`。
-- 安全存储：新增 `lib/core/services/secure_store.dart`。Linux 写入 `~/.local/share/com.md3music.md3music/secure_store.json`（权限 0600，明文存储，非 keystore 级加密）；Android/iOS/Windows 保持原有 `FlutterSecureStorage`。
-- 系统媒体控制：新增 `lib/core/services/mpris_service.dart`，注册 `org.mpris.MediaPlayer2.md3music`。
-- 系统托盘：`linux/runner/my_application.cc` 动态加载 `libayatana-appindicator3.so.1`，托盘菜单支持显示主窗口、播放/暂停、上一首、下一首、退出；托盘可用时关闭窗口改为隐藏到托盘。
-- 修复 Flutter embedder `delete-event` 处理器先于应用连接导致关闭即退出的问题：在 `fl_view` realize 之前连接 `main_window_delete_event`。
-- `linux/fix_bundle_runtime.sh`：将插件 RUNPATH 改为 `$ORIGIN`，并在 bundle 内创建 `libmpv.so.1 -> /usr/lib/libmpv.so.2` 兼容链接，兼容 CachyOS/Arch 的 libmpv 0.42。
-- 修复 Linux 播放崩溃：`libflutter_linux_gtk.so` 导出了无版本号的 `_Unwind_*` 符号，而系统 libmpv 使用的 LuaJIT 导入版本化的 `_Unwind_RaiseException@GCC_3.0`。原可执行文件的 `DT_NEEDED` 中 Flutter 排在系统 `libgcc_s.so.1` 之前，导致 LuaJIT 的异常展开错误绑定到 Flutter 私有实现，mpv 加载 Lua 脚本（`console.lua`）并抛错时触发 SIGSEGV。`linux/runner/CMakeLists.txt` 通过临时 `--no-as-needed` 提前链接 `libgcc_s`（`DT_NEEDED` 第 1 项，位于 Flutter 之前），使动态加载器优先解析到系统符号。
+- `lib/core/platform_capabilities.dart` 增加 `isLinuxDesktop` / `isPcDesktop` / `supportsDynamicAlbumCover` 等门控；桌面交互与设置从 Windows 扩展到 Linux，Android/Windows 专属能力在 Linux 隐藏或降级。
+- 音频：`just_audio_media_kit` + `media_kit_libs_linux`；视频：`video_player_media_kit` 统一走 libmpv。
+- 内嵌 Rust API 服务器：`kugou_api_server/rust` 的 `tls_roots.rs` 以 `webpki-roots` 为底，非 Android 平台支持 `SSL_CERT_FILE` 追加系统/代理 CA。
+- 安全存储：`lib/core/services/secure_store.dart`，Linux 写入 `~/.local/share/com.md3music.md3music/secure_store.json`（0600，明文）。
+- MPRIS2：`lib/core/services/mpris_service.dart` 注册 `org.mpris.MediaPlayer2.md3music`。
+- 托盘：`runner/my_application.cc` 动态加载 `libayatana-appindicator3.so.1` 或 `libappindicator3.so.1`；缺失时自动降级；托盘菜单含显示主窗口/播放暂停/上一首/下一首/退出，关闭窗口隐藏到托盘。
+- 窗口恢复：修复 GTK3 在 Wayland 下 `hide()` 后重新显示黑窗的问题（`present_main_window()` 通过 deiconify/present 与尺寸往返触发重绘）。
+- 单实例：`GApplication` 使用唯一应用 ID，重复启动唤起已有主窗口。
+- 平台通道门控：USB 音频、HomeWidget/fm_widget_sync、MediaStore 设备概览、Android SDK 版本查询、VivoMixSync、Home widget 等非 Linux 通道调用前置返回，消除启动与常用页面 `MissingPluginException`。
+- 播放错误处理：`playback_error_event_gate.dart` 在曲尾 2 秒内将解码错误视为正常结束并切歌；`resume()` 空队列直接返回。
+- 歌词流畅度：Linux 关闭「专辑动态封面」视频层（`supportsDynamicAlbumCover = !isLinuxDesktop`），设置页与播放页「界面设置」对应开关隐藏。实测开启时内嵌 1080×1080 视频纹理把逐帧歌词从 60fps 拖到约 40fps；关闭后稳定 59–60fps，`build` 0.4–1.1ms、`raster` 1.4–2.8ms。
+- 歌词字号：Linux 当前行默认字号 40（Windows 50）；保留 60fps 平滑时钟、逐层 `RepaintBoundary` 与按行换行平衡。
+- 播放崩溃修复：`libflutter_linux_gtk.so` 导出无版本 `_Unwind_*` 符号，而系统 `libmpv` 的 LuaJIT 需要版本化 `_Unwind_RaiseException@GCC_3.0`。`runner/CMakeLists.txt` 通过 `--no-as-needed` 提前链接 `libgcc_s`，使动态加载器优先解析系统符号，修复 mpv Lua 脚本抛错时的 SIGSEGV。
+- 跨发行版启动：`md3music` 启动器在目标机器上校验 glibc ≥ 2.34 与 GTK3/libsecret，定位系统 `libmpv.so.1` / `libmpv.so.2` 并创建兼容链接；预编译包不包含构建机绝对路径。
 
-## 已验证范围（2026-12-24，x86_64）
+## 已验证范围
 
-- 构建：`flutter build linux --release` 通过；`flutter analyze --no-pub --no-fatal-infos --no-fatal-warnings` 退出码 0（仅 info 级提示）。
-- 真实桌面（CachyOS，KDE Plasma 6 Wayland + XWayland）：启动到主界面、登录态资料加载、发现页/搜索真实在线数据、本地扫描与播放（ALSA null 设备）、MPRIS2 属性/控制、AppIndicator 托盘注册、关闭到托盘、托盘退出均验证通过。
-- 在线播放与崩溃回归（CachyOS，mpv 0.42 / LuaJIT 2.1）：修复前通过 MPRIS `PlayPause` 恢复在线歌曲后约 6 秒内 SIGSEGV，崩溃线程为 mpv 的 `lua/console`；修复后 `LD_DEBUG=bindings` 确认 `libluajit-5.1.so.2` 的 `_Unwind_RaiseException [GCC_3.0]` 绑定到 `/usr/lib/libgcc_s.so.1`，在线歌曲持续播放约 27 秒并连续切歌两次均无新 coredump。
-- 边界：仅 x86_64；MV 出帧、界面内歌词出帧未自动化验证；桌面歌词浮窗未实现；托盘“显示主窗口”菜单项未实际点击验证。
+### 2026-12-25（当前版本）
+
+- Ubuntu 22.04 构建机（glibc 2.35，`libmpv.so.1`）：`flutter build linux --release` 成功；`flutter analyze --no-pub --no-fatal-infos --no-fatal-warnings` 退出码 0（仅存量 info）；`flutter test test/core/platform_capabilities_test.dart` 18 项通过；启动器经 Xvfb 冒烟进入首帧（924ms），自动创建 `lib/libmpv.so.1 -> /lib/x86_64-linux-gnu/libmpv.so.1`。
+- CachyOS 真机（KDE Plasma 6 Wayland + XWayland，mpv 0.42，系统仅 `libmpv.so.2`）：预编译包解压时无 `libmpv.so.1`，启动器自动创建 `lib/libmpv.so.1 -> /usr/lib/libmpv.so.2`；主界面、在线播放、全屏歌词页、暂停/MPRIS 控制正常；整个测试过程未创建 `NativeVideoController` 视频纹理。
+- 歌词流畅度 A/B（同机同曲，插桩构建）：动态封面开启 40.9–44.8fps、`late25ms` 29–36/2s；关闭后 59.0–60.0fps、`late25ms` ≤1/2s。
+- 未逐一真机验证：Fedora / openSUSE / RHEL 等（依赖说明已写入根 README；启动器逻辑覆盖 `libmpv.so.2` 与 `/usr/lib64` 等路径）。
+
+### 2026-12-24（历史记录）
+
+- CachyOS 真机：启动到主界面、登录态资料加载、发现页/搜索真实在线数据、本地扫描与播放、MPRIS2、AppIndicator 托盘、关闭到托盘、托盘退出。
+- 在线播放与崩溃回归：修复后持续播放约 27 秒并连续切歌两次无 coredump；`LD_DEBUG=bindings` 确认 LuaJIT 的 `_Unwind_RaiseException [GCC_3.0]` 绑定到系统 `libgcc_s.so.1`。
 
 ## 已知限制
 
-- Linux 专属桌面歌词浮窗未实现；应用内歌词显示与偏好设置可用。
-- Windows / Android 专属能力在 Linux 不可用或安全降级：系统更新、任务栏进度、WASAPI 环回频谱、系统音效/Viper/ASIO、USB 独占与 32-bit 输出、系统声音内录识别、全局热键、通知栏/锁屏歌词、桌面小组件、扫码登录等。
+- Linux 专属系统级桌面歌词浮窗未实现；应用内歌词与设置可用。
+- Windows / Android 专属能力在 Linux 不可用或安全降级（系统更新、任务栏进度、WASAPI/Viper/ASIO、USB 独占、系统声音内录识曲、系统音效、通知栏/锁屏歌词、桌面小组件、扫码登录等）。
+- Linux 版关闭专辑动态封面（性能原因）。
 - `secure_store.json` 为 0600 明文，仅适用于可信本地账户。
-- 构建产物依赖 glibc ≥ 2.35；更老的发行版需要自行从源码重编。
+- 预编译包要求 glibc ≥ 2.34；更老的发行版（Ubuntu 20.04、Debian 11、openSUSE Leap 15 等）、Alpine（musl）、NixOS 需从源码自行构建。

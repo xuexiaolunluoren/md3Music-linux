@@ -400,8 +400,9 @@ class _AmStyleFullPlayerState extends State<AmStyleFullPlayer>
   /// Windows F11 → Zen 的桥回调（注册/注销要同一个引用，故存字段）。
   late final bool Function() _zenToggleHandler = _f11ToggleZen;
 
-  // 专辑动态封面开关（设置页「播放页样式」与播放页「界面设置」共用；默认开启）
-  bool _dynamicCoverEnabled = true;
+  // 专辑动态封面开关（设置页「播放页样式」与播放页「界面设置」共用；
+  // 默认开启，Linux 版因内嵌视频拖慢歌词帧率而固定关闭）
+  bool _dynamicCoverEnabled = supportsDynamicAlbumCover;
 
   /// 播放页「界面设置」里「当前歌曲动态封面」的展示值（null = 检测中）
   ///
@@ -676,6 +677,7 @@ class _AmStyleFullPlayerState extends State<AmStyleFullPlayer>
 
   /// 从设置加载「专辑动态封面」开关（默认开启）。
   Future<void> _loadDynamicCoverSetting() async {
+    if (!supportsDynamicAlbumCover) return;
     final enabled = await SettingsRepository().getDynamicAlbumCover();
     if (!mounted || enabled == _dynamicCoverEnabled) return;
     setState(() => _dynamicCoverEnabled = enabled);
@@ -2141,12 +2143,14 @@ class _AmStyleFullPlayerState extends State<AmStyleFullPlayer>
             canGoPrevious: bounds.canGoPrevious,
             canGoNext: bounds.canGoNext,
             dynamicCover:
-                (currentSong is Song && currentSong.isOnline)
-                    ? DynamicCoverView(
-                        song: currentSong,
-                        enabled: _dynamicCoverEnabled,
-                      )
-                    : null,
+                (supportsDynamicAlbumCover &&
+                    currentSong is Song &&
+                    currentSong.isOnline)
+                ? DynamicCoverView(
+                    song: currentSong,
+                    enabled: _dynamicCoverEnabled,
+                  )
+                : null,
           ),
         ),
       ],
@@ -6177,8 +6181,9 @@ class _AmStyleFullPlayerState extends State<AmStyleFullPlayer>
                       },
                     ),
                   // 专辑动态封面：开关（与设置页「播放页样式」联动，关闭即时生效）
-                  // + 当前歌曲是否有动态封面的状态
-                  ValueListenableBuilder<String?>(
+                  // + 当前歌曲是否有动态封面的状态；Linux 版隐藏（见 supportsDynamicAlbumCover）
+                  if (supportsDynamicAlbumCover)
+                    ValueListenableBuilder<String?>(
                     valueListenable: _dyCoverStatus,
                     builder: (context, status, _) => Column(
                       mainAxisSize: MainAxisSize.min,

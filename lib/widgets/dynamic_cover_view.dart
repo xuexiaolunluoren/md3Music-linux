@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:video_player/video_player.dart';
 
+import '../core/platform_capabilities.dart';
 import '../core/services/dynamic_cover_service.dart';
 import '../data/models/song.dart';
 import '../providers/player_provider.dart';
@@ -185,6 +186,8 @@ class _DynamicCoverViewState extends State<DynamicCoverView>
     await _disposeController();
     if (!mounted || version != _loadVersion) return;
 
+    // 平台不支持（Linux 版视频纹理拖慢歌词帧率）时不读缓存、不探针、不起播放器。
+    if (!supportsDynamicAlbumCover) return;
     final song = widget.song;
     final albumAudioId = song.albumAudioId ?? '';
     if (!song.isOnline || albumAudioId.isEmpty) return;

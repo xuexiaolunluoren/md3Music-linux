@@ -49,3 +49,6 @@ app.*.map.json
 
 # Rust build cache (Linux port)
 kugou_api_server/rust/target/
+
+# Linux 预编译包输出
+dist/

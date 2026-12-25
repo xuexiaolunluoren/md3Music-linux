@@ -2726,6 +2726,10 @@ class _SettingsPageState extends State<SettingsPage>
     }
     if (isPcDesktop && e.label == '歌词推送') return false;
     if (isLinuxDesktop && e.subpage == '设备歌词') return false;
+    if (!supportsDynamicAlbumCover &&
+        const {'专辑动态封面', '移动网络下加载动态封面'}.contains(e.label)) {
+      return false;
+    }
     return true;
   }
 
@@ -5854,31 +5858,34 @@ class _SettingsPageState extends State<SettingsPage>
           },
         ),
         // 全屏播放器专辑封面播放专辑动态封面短视频（MD/AM 两种风格通用）
+        // Linux 版关闭：内嵌视频纹理会拖慢逐帧歌词（见 supportsDynamicAlbumCover）
         // search: 动态封面 专辑封面 短视频 全屏播放器 封面动画
-        AppSwitchTile(
-          title: const Text('专辑动态封面'),
-          subtitle: const Text('全屏播放器封面播放专辑动态封面短视频'),
-          value: _dynamicAlbumCover,
-          onChanged: (value) {
-            setState(() => _dynamicAlbumCover = value);
-            _settingsRepository.setDynamicAlbumCover(value);
-          },
-        ),
+        if (supportsDynamicAlbumCover)
+          AppSwitchTile(
+            title: const Text('专辑动态封面'),
+            subtitle: const Text('全屏播放器封面播放专辑动态封面短视频'),
+            value: _dynamicAlbumCover,
+            onChanged: (value) {
+              setState(() => _dynamicAlbumCover = value);
+              _settingsRepository.setDynamicAlbumCover(value);
+            },
+          ),
         // 动态封面单首约 9.5MB，默认仅 Wi-Fi 自动加载；开启后移动网络也会加载
         // search: 动态封面 移动网络 流量 蜂窝 wifi
-        AppSwitchTile(
-          title: const Text('移动网络下加载动态封面'),
-          subtitle: const Text('动态封面单首约 9.5MB，开启后移动网络也会加载'),
-          value: _dynamicAlbumCoverOnMobile,
-          // 主开关关闭时禁用子开关（此 Flutter 版本的 SwitchListTile 无 enabled
-          // 参数，故用 null onChanged 实现等价禁用外观与交互）
-          onChanged: _dynamicAlbumCover
-              ? (value) {
-                  setState(() => _dynamicAlbumCoverOnMobile = value);
-                  _settingsRepository.setDynamicAlbumCoverOnMobile(value);
-                }
-              : null,
-        ),
+        if (supportsDynamicAlbumCover)
+          AppSwitchTile(
+            title: const Text('移动网络下加载动态封面'),
+            subtitle: const Text('动态封面单首约 9.5MB，开启后移动网络也会加载'),
+            value: _dynamicAlbumCoverOnMobile,
+            // 主开关关闭时禁用子开关（此 Flutter 版本的 SwitchListTile 无 enabled
+            // 参数，故用 null onChanged 实现等价禁用外观与交互）
+            onChanged: _dynamicAlbumCover
+                ? (value) {
+                    setState(() => _dynamicAlbumCoverOnMobile = value);
+                    _settingsRepository.setDynamicAlbumCoverOnMobile(value);
+                  }
+                : null,
+          ),
         // 3D 封面（深度视差）：仅 depth3d 全量包启用；standard 包整体隐藏。
         // 封面投影强度：0 关掉整层投影。播放页读的是全局
         // kCoverShadowIntensity（PlayerCoverShadow.wrap 订阅它），所以这里必须同时

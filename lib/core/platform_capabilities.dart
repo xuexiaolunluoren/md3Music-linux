@@ -115,6 +115,14 @@ bool get supportsDesktopShortcut => isAndroidPlatform;
 /// 两端均为真实挂载，非假成功。
 bool get supportsSystemAudioEffects => isAndroidPlatform || isWindowsDesktop;
 
+/// 专辑动态封面（全屏播放器封面叠加静音短视频，依赖 video_player 视频纹理）。
+///
+/// Linux 桌面端的内嵌视频纹理（media_kit）实测会把逐帧卡拉 OK 歌词从
+/// 稳定 60fps 拉到约 40fps（FrameTiming: build/raster 均正常，仅帧间隔被
+/// 拉长），关闭视频层后立即恢复 60fps。为保证歌词滚动与逐字动画流畅，
+/// Linux 版关闭该能力入口，静态封面兜底。
+bool get supportsDynamicAlbumCover => !isLinuxDesktop;
+
 /// 系统级桌面悬浮歌词：Android 走原生悬浮窗，Windows 走 runner 的置顶歌词窗。
 /// Linux 桌面 runner 没有实现 floating_lyric 原生通道，入口必须隐藏，
 /// 否则开关只会静默弹回（托盘/长按歌词页签也是死路）。

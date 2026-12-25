@@ -207,6 +207,56 @@ void main() {
     });
   });
 
+  group('专辑动态封面：Linux 关闭以保证歌词帧率', () {
+    test('Linux 平台关闭动态封面，Windows/Android 保留', () {
+      debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      expect(supportsDynamicAlbumCover, isFalse);
+
+      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      expect(supportsDynamicAlbumCover, isTrue);
+
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      expect(supportsDynamicAlbumCover, isTrue);
+    });
+
+    test('动态封面门控点存在（源码扫描）', () {
+      for (final path in <String>[
+        'lib/modules/player/full_player.dart',
+        'lib/modules/player/full_player_am.dart',
+      ]) {
+        final source = File(path).readAsStringSync();
+        expect(
+          source.contains('bool _dynamicCoverEnabled = supportsDynamicAlbumCover;'),
+          isTrue,
+          reason: '$path 的默认值必须按 supportsDynamicAlbumCover 门控',
+        );
+        expect(
+          source.contains('if (!supportsDynamicAlbumCover) return;'),
+          isTrue,
+          reason: '$path 的 _loadDynamicCoverSetting 必须在 Linux 直接返回',
+        );
+        expect(
+          source.contains('if (supportsDynamicAlbumCover)'),
+          isTrue,
+          reason: '$path 的界面设置动态封面开关必须按能力隐藏',
+        );
+      }
+      final view = File('lib/widgets/dynamic_cover_view.dart').readAsStringSync();
+      expect(
+        view.contains('if (!supportsDynamicAlbumCover) return;'),
+        isTrue,
+        reason: 'DynamicCoverView 必须在 Linux 直接跳过，避免其他入口拉起视频纹理',
+      );
+      final settings = File('lib/modules/settings/settings_page.dart').readAsStringSync();
+      expect(
+        settings.contains('if (supportsDynamicAlbumCover)'),
+        isTrue,
+        reason: '设置页动态封面开关必须按能力隐藏',
+      );
+    });
+  });
+
   group('音效链：桌面端必须为 false', () {
     // 这几项最危险：**不会报错**。EqualizerService.tryBind() 在非Android
     // 直接 return false，但 setEnabled(true) 照样成功、持久化照样写入，
