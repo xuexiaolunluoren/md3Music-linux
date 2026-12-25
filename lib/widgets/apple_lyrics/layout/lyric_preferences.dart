@@ -309,10 +309,22 @@ class LyricPreferences extends ChangeNotifier {
   /// 原 `factor*0.8+0.2` / `factor*0.2+0.2`，升级后视觉不变。
   static const double defaultUnplayedOpacity = 0.4;
 
+  /// Linux 桌面默认未播歌词透明度：0.72。
+  ///
+  /// 原 0.4 经 `alphaBase = unplayed × 0.5` 后非当前行只剩 0.2 alpha，在
+  /// 模糊封面/浅色背景上近乎隐形。Linux 版按手机歌词页的清晰度标准，
+  /// 将未播基线抬到 0.72（配合 [LyricLayout.alphaBase] 的 Linux 口径）。
+  static const double linuxDefaultUnplayedOpacity = 0.72;
+
   // ============== 按行距渐隐（透明度梯度） ==============
 
   /// 按行距渐隐总开关（默认开启）。
   static const bool defaultUseLineDistanceOpacity = true;
+
+  /// Linux 桌面默认关闭按行距渐隐：手机歌词页的非当前行亮度一致，
+  /// 不再随距离二次压暗，保证每行都清晰可读。
+  static bool get defaultUseLineDistanceOpacityForCurrentPlatform =>
+      isLinuxDesktop ? false : defaultUseLineDistanceOpacity;
 
   /// 距离衰减系数：每远一行乘一次该倍率（默认 0.90，100% = 不衰减）。
   static const double minLineDistanceOpacityStep = 0.50;
@@ -551,7 +563,7 @@ class LyricPreferences extends ChangeNotifier {
   static double get minUnplayedOpacityForCurrentPlatform => minUnplayedOpacity;
   static double get maxUnplayedOpacityForCurrentPlatform => maxUnplayedOpacity;
   static double get defaultUnplayedOpacityForCurrentPlatform =>
-      defaultUnplayedOpacity;
+      isLinuxDesktop ? linuxDefaultUnplayedOpacity : defaultUnplayedOpacity;
 
   // ============== 歌词模糊强度 ==============
 
@@ -656,6 +668,12 @@ class LyricPreferences extends ChangeNotifier {
   /// true = 给 AM 歌词与翻译副行的字形边缘叠加极小半径柔化，
   /// 观感更柔滑（见 `LyricLayout.paintStyle`）。
   static const bool defaultSoftEdgeAntiAlias = true;
+
+  /// Linux 桌面默认关闭柔边：`MaskFilter.blur` 在 HiDPI 屏上把每个字的
+  /// 边缘再模糊 1~2 个物理像素，放大后明显发糊。手机版歌词为原生锐利
+  /// 抗锯齿，Linux 版默认对齐手机清晰度；需要柔边仍可在设置中手动开启。
+  static bool get defaultSoftEdgeAntiAliasForCurrentPlatform =>
+      isLinuxDesktop ? false : defaultSoftEdgeAntiAlias;
 
   // ============== 间奏点（节奏点）自定义 ==============
 
@@ -838,8 +856,8 @@ class LyricPreferences extends ChangeNotifier {
   double _glowIntensity = defaultGlowIntensityForCurrentPlatform;
   // 辉光字符缩放开关（默认关闭：只停掉放大与左右外扩，保留上浮与辉光）
   bool _glowCharScale = defaultGlowCharScale;
-  // 字体柔边抗锯齿（默认开启）
-  bool _softEdgeAntiAlias = defaultSoftEdgeAntiAlias;
+  // 字体柔边抗锯齿（Linux 默认关闭，见 defaultSoftEdgeAntiAliasForCurrentPlatform）
+  bool _softEdgeAntiAlias = defaultSoftEdgeAntiAliasForCurrentPlatform;
   bool _useFlowingBackground = false;
   FlowingBackgroundStyle _flowingBackgroundStyle =
       FlowingBackgroundStyle.classic;
@@ -920,7 +938,7 @@ class LyricPreferences extends ChangeNotifier {
   double _playedOpacity = defaultPlayedOpacityForCurrentPlatform;
   double _unplayedOpacity = defaultUnplayedOpacityForCurrentPlatform;
   // 按行距渐隐（非当前行的附加透明度梯度）
-  bool _useLineDistanceOpacity = defaultUseLineDistanceOpacity;
+  bool _useLineDistanceOpacity = defaultUseLineDistanceOpacityForCurrentPlatform;
   double _lineDistanceOpacityStep = defaultLineDistanceOpacityStep;
   double _lineDistanceOpacityFloor = defaultLineDistanceOpacityFloor;
   // 副行亮度：默认跟随主行（= 历史行为：副行 = 主行 × 0.5）
@@ -1305,7 +1323,7 @@ class LyricPreferences extends ChangeNotifier {
     _glowCharScale =
         prefs.getBool(_keyGlowCharScale) ?? defaultGlowCharScale;
     _softEdgeAntiAlias = prefs.getBool(_keySoftEdgeAntiAlias) ??
-        defaultSoftEdgeAntiAlias;
+        defaultSoftEdgeAntiAliasForCurrentPlatform;
     _useFlowingBackground = prefs.getBool(_keyUseFlowingBackground) ?? false;
     _flowingBackgroundStyle = flowingBackgroundStyleFromName(
         prefs.getString(_keyFlowingBackgroundStyle));
@@ -1417,7 +1435,7 @@ class LyricPreferences extends ChangeNotifier {
                 maxUnplayedOpacityForCurrentPlatform);
     _useLineDistanceOpacity =
         prefs.getBool(_keyLineDistanceOpacity) ??
-            defaultUseLineDistanceOpacity;
+            defaultUseLineDistanceOpacityForCurrentPlatform;
     _lineDistanceOpacityStep =
         (prefs.getDouble(_keyLineDistanceOpacityStep) ??
                 defaultLineDistanceOpacityStep)
@@ -2440,7 +2458,7 @@ class LyricPreferences extends ChangeNotifier {
     _glowFixedThresholdMs = defaultGlowFixedThresholdMsForCurrentPlatform;
     _glowIntensity = defaultGlowIntensityForCurrentPlatform;
     _glowCharScale = defaultGlowCharScale;
-    _softEdgeAntiAlias = defaultSoftEdgeAntiAlias;
+    _softEdgeAntiAlias = defaultSoftEdgeAntiAliasForCurrentPlatform;
     _inactiveScale = defaultInactiveScaleForCurrentPlatform;
     _alignPosition = defaultAlignPositionForCurrentPlatform;
     _cascadeMaxDelayMs = defaultCascadeMaxDelayMsForCurrentPlatform;
@@ -2459,7 +2477,7 @@ class LyricPreferences extends ChangeNotifier {
     _interludeDotSpacing = defaultInterludeDotSpacingForCurrentPlatform;
     _playedOpacity = defaultPlayedOpacityForCurrentPlatform;
     _unplayedOpacity = defaultUnplayedOpacityForCurrentPlatform;
-    _useLineDistanceOpacity = defaultUseLineDistanceOpacity;
+    _useLineDistanceOpacity = defaultUseLineDistanceOpacityForCurrentPlatform;
     _lineDistanceOpacityStep = defaultLineDistanceOpacityStep;
     _lineDistanceOpacityFloor = defaultLineDistanceOpacityFloor;
     _auxFollowsMain = defaultAuxFollowsMain;

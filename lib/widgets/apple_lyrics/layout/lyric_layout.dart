@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
+import 'package:md3music/core/platform_capabilities.dart';
 import 'package:md3music/core/services/windows_default_font.dart';
 import 'package:md3music/core/utils/lyric_wrap_plan.dart';
 import 'package:md3music/widgets/apple_lyrics/models/lyric_line.dart';
@@ -465,9 +466,12 @@ class LyricLayout {
 
   /// 副行（翻译 / 罗马音 / 注音）alpha 相对主行的倍率。
   ///
-  /// **已由可自定义的副行亮度取代**：保留本常量作为「跟随主行」时的倍率
+  /// **已由可自定义的副行亮度取代**：保留本值作为「跟随主行」时的倍率
   /// （= 历史观感），实际取值请用 [auxAlphaFor]。
-  static const double translationOpacity = 0.5;
+  ///
+  /// Linux 桌面取 0.72（对齐手机歌词页翻译/副行的可读亮度）；其他平台
+  /// 保持历史 0.5 不变。
+  static double get translationOpacity => isLinuxDesktop ? 0.72 : 0.5;
 
   /// 副行实际 alpha（渲染侧唯一入口）。
   ///
@@ -695,8 +699,14 @@ class LyricLayout {
   /// 未播歌词透明度（满 factor 时的暗态目标 alpha）。
   static double get unplayedOpacity => LyricPreferences.instance.unplayedOpacity;
 
-  /// alpha 渐隐基线：默认 0.4 × 0.5 = 0.2，逐点复刻原公式的常数项。
-  static double get alphaBase => unplayedOpacity * 0.5;
+  /// alpha 渐隐基线。
+  ///
+  /// 其他平台：默认 0.4 × 0.5 = 0.2，逐点复刻原公式的常数项。
+  /// Linux 桌面：直接取 `unplayedOpacity`（默认 0.72）。原公式把非当前行
+  /// 和当前行未唱部分压到未播值的一半（0.2），在模糊封面背景上几乎不可读；
+  /// Linux 版对齐手机歌词页的高对比度，不再二次减半。
+  static double get alphaBase =>
+      isLinuxDesktop ? unplayedOpacity : unplayedOpacity * 0.5;
 
   /// 亮态 alpha：默认代入后等于原 `factor * 0.8 + 0.2`。
   static double brightAlphaFor(double factor) {
@@ -716,7 +726,9 @@ class LyricLayout {
   /// 与模糊层的有效 alpha（烘焙 0.5）差距过大：关闭模糊或滚动使模糊层淡出后，
   /// 已播色在细笔画上几乎不可见。这里取已播透明度的一半（默认 0.5），与模糊层
   /// 视觉权重对齐，同时仍弱于当前行（满 factor 的 `playedOpacity`）。
-  static double get aboveLineAlpha => playedOpacity * 0.5;
+  /// Linux 桌面取 0.72，与未播行亮度一致，避免已播行反而更暗。
+  static double get aboveLineAlpha =>
+      playedOpacity * (isLinuxDesktop ? 0.72 : 0.5);
 
   // ============== 按行距透明度梯度 ==============
 

@@ -3045,7 +3045,16 @@ class _AmStyleFullPlayerState extends State<AmStyleFullPlayer>
   /// 颜色 rgba(0,0,0,0.35) 对应 `Color(0x59000000)`
   /// （0x59 = 89 ≈ 0.35 * 255）。
   Widget _buildDarkOverlay() {
-    return const Positioned.fill(child: ColoredBox(color: Color(0x59000000)));
+    // Linux：模糊封面经常偏亮（如大面积白/浅色封面），35% 蒙版会让白色歌词
+    // 与浅灰背景对比不足、显得发糊。提高到 65% 保证任意封面下歌词都有手机版
+    // 歌词页级别的对比度；其他平台维持原 35%。
+    return Positioned.fill(
+      child: ColoredBox(
+        color: isLinuxDesktop
+            ? const Color(0xA6000000)
+            : const Color(0x59000000),
+      ),
+    );
   }
 
   Widget _buildCompactLayout(
