@@ -1809,6 +1809,9 @@ class PlayerProvider extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> _ensureListenReportDeviceInfo() async {
     if (_listenReportDeviceInfoSet) return;
     _listenReportDeviceInfoSet = true;
+    // MediaStore 是 Android 专属原生通道；Linux 等桌面端没有实现，
+    // 直接跳过，避免每次起播都记录一条 MissingPluginException。
+    if (!_isAndroidPlatform) return;
     try {
       // 复用诊断导出同款设备信息通道（MediaStoreService.getDeviceSummary）。
       final summary = await MediaStoreService.getDeviceSummary();

@@ -140,6 +140,7 @@ class UsbAudioService {
 
   /// 启动/进入设置页时恢复持久化的 32bit 开关并下发到原生（幂等）。
   Future<void> initEnable32bit() async {
+    if (!_isAndroid) return;
     try {
       final prefs = await SharedPreferences.getInstance();
       _enable32bit = prefs.getBool(_keyEnable32bit) ?? false;
@@ -308,6 +309,7 @@ class UsbAudioService {
 
   /// 主动查询一次并广播（兜底 c：启动 / 页面可见时调用）。
   Future<void> refresh() async {
+    if (!_isAndroid) return;
     final s = await getStatus();
     if (s.isNotEmpty) _emit(s);
   }
@@ -327,6 +329,7 @@ class UsbAudioService {
   }
 
   Future<Map<String, dynamic>> getStatus() async {
+    if (!_isAndroid) return const {};
     try {
       final s = await _channel.invokeMapMethod<String, dynamic>('getStatus');
       if (s != null) _lastStatus = s;
@@ -381,6 +384,7 @@ class UsbAudioService {
   }
 
   Future<bool> isEnabled() async {
+    if (!_isAndroid) return false;
     try {
       return await _channel.invokeMethod<bool>('isEnabled') ?? false;
     } catch (e) {

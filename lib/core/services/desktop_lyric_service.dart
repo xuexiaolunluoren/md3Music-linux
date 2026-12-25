@@ -31,6 +31,7 @@ import '../../widgets/apple_lyrics/utils/lyric_credit_filter.dart';
 import '../../services/kugou_api/kugou_models.dart';
 import '../../services/kugou_api/lyric_lookup_result.dart';
 import 'media_notification_service.dart';
+import '../platform_capabilities.dart';
 import 'lyric_info_json_builder.dart';
 
 /// 解析歌词文本，超过 32KB 时移入 isolate，并对结果做短 LRU 复用。
@@ -1017,6 +1018,11 @@ class DesktopLyricService with WidgetsBindingObserver {
 
   /// 切换桌面歌词开关（mini_player / 通知栏按钮通用）
   Future<void> toggle() async {
+    // Linux 桌面端没有 floating_lyric 原生实现，点了只会静默失败。
+    if (!supportsDesktopLyric) {
+      showToast('当前平台暂不支持桌面歌词', long: true);
+      return;
+    }
     if (_enabled) {
       await disable();
     } else {

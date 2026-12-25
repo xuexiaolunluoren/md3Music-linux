@@ -115,6 +115,11 @@ bool get supportsDesktopShortcut => isAndroidPlatform;
 /// 两端均为真实挂载，非假成功。
 bool get supportsSystemAudioEffects => isAndroidPlatform || isWindowsDesktop;
 
+/// 系统级桌面悬浮歌词：Android 走原生悬浮窗，Windows 走 runner 的置顶歌词窗。
+/// Linux 桌面 runner 没有实现 floating_lyric 原生通道，入口必须隐藏，
+/// 否则开关只会静默弹回（托盘/长按歌词页签也是死路）。
+bool get supportsDesktopLyric => isAndroidPlatform || isWindowsDesktop;
+
 /// 硬件解码播放（系统 audio offload 直通）。
 ///
 /// 依赖 Media3 audio offload + API29（`Build.VERSION.SDK_INT >= 29`）协商，

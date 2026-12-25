@@ -830,6 +830,7 @@ class _SettingsPageState extends State<SettingsPage>
 
   /// 加载设备 Android SDK 版本，用于判断 SuperLyric（要求 API 26+）是否可用。
   Future<void> _loadAndroidSdkVersion() async {
+    if (!isAndroidPlatform) return;
     final sdk = await MediaStoreService.getSdkVersion();
     if (mounted && sdk != null) {
       setState(() {
@@ -2266,7 +2267,9 @@ class _SettingsPageState extends State<SettingsPage>
     SettingsCategory(
       title: '歌词',
       icon: Icons.lyrics_outlined,
-      description: isPcDesktop ? '设备歌词显示' : '歌词推送与设备显示',
+      description: isLinuxDesktop
+          ? '歌词内容与显示'
+          : (isPcDesktop ? '设备歌词显示' : '歌词推送与设备显示'),
       group: SettingsGroup.interface,
       subpages: [
         if (!kTvBuild && !isPcDesktop) ...[
@@ -2277,12 +2280,13 @@ class _SettingsPageState extends State<SettingsPage>
             builder: _buildLyricPushSubpage,
           ),
         ],
-        SettingsSubpage(
-          title: '设备歌词',
-          icon: Icons.devices_outlined,
-          description: '桌面、蓝牙、锁屏与状态栏歌词',
-          builder: _buildDeviceLyricSubpage,
-        ),
+        if (!isLinuxDesktop)
+          SettingsSubpage(
+            title: '设备歌词',
+            icon: Icons.devices_outlined,
+            description: '桌面、蓝牙、锁屏与状态栏歌词',
+            builder: _buildDeviceLyricSubpage,
+          ),
         SettingsSubpage(
           title: '歌词内容',
           icon: Icons.subject_outlined,
@@ -2721,6 +2725,7 @@ class _SettingsPageState extends State<SettingsPage>
       return false;
     }
     if (isPcDesktop && e.label == '歌词推送') return false;
+    if (isLinuxDesktop && e.subpage == '设备歌词') return false;
     return true;
   }
 
