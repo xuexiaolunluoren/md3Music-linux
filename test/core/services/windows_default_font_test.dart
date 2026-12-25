@@ -7,8 +7,8 @@ import 'package:md3music/providers/theme_provider.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('Windows 内置 TTF 可注册为默认全局字体', () async {
-    if (!Platform.isWindows) return;
+  test('桌面端内置 TTF 可注册为默认全局字体', () async {
+    if (!Platform.isWindows && !Platform.isLinux) return;
     final source = File('windows/runner/fonts/${WindowsDefaultFont.fileName}');
     expect(source.existsSync(), isTrue);
     await WindowsDefaultFont.load(fontFilePath: source.absolute.path);

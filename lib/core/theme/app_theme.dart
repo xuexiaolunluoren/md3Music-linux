@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:m3e_core/m3e_core.dart';
 import 'package:material_ui/material_ui.dart' hide RoundedPolygon, CornerRounding;
 import 'package:flutter/painting.dart';
@@ -1013,14 +1011,14 @@ class AppTheme {
     return _clampTextThemeWeightToBundled(result, fontFamily);
   }
 
-  /// Windows 使用内置字体（单档 Medium 500）时，把 TextTheme 里所有高于 500 的
-  /// 字重回落到 500：Skia 对单实例静态字体请求更粗字重时会做假粗体合成
-  /// （机械加粗、边缘发糊、小字号尤其明显）。真实字形渲染更清晰。非 Windows /
+  /// Windows / Linux 使用内置字体（单档 Medium 500）时，把 TextTheme 里所有高于
+  /// 500 的字重回落到 500：Skia 对单实例静态字体请求更粗字重时会做假粗体合成
+  /// （机械加粗、边缘发糊、小字号尤其明显）。真实字形渲染更清晰。Android / TV、
   /// 内置字体未加载 / 自定义字体不受影响（[WindowsDefaultFont.bundledAwareFontWeight]
   /// 已按平台与加载状态门控）。
   static TextTheme _clampTextThemeWeightToBundled(
       TextTheme theme, String? fontFamily) {
-    if (!Platform.isWindows ||
+    if (!WindowsDefaultFont.supportsBundledFont ||
         fontFamily != WindowsDefaultFont.loadedFamily) {
       return theme;
     }

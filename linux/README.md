@@ -37,6 +37,7 @@ bash linux/package_linux.sh
 - 单实例：`GApplication` 使用唯一应用 ID，重复启动唤起已有主窗口。
 - 平台通道门控：USB 音频、HomeWidget/fm_widget_sync、MediaStore 设备概览、Android SDK 版本查询、VivoMixSync、Home widget 等非 Linux 通道调用前置返回，消除启动与常用页面 `MissingPluginException`。
 - 播放错误处理：`playback_error_event_gate.dart` 在曲尾 2 秒内将解码错误视为正常结束并切歌；`resume()` 空队列直接返回。
+- 字体：bundle 携带 Windows 版同一份 `data/fonts/MD3MusicSans.ttf`（Noto Sans SC Medium 500，OFL），`WindowsDefaultFont` 在 Linux 启动时注册为全局与歌词默认字体，并把高于 500 的字重钳到 500，避免系统单档字族（如文泉驿正黑）假粗体导致歌词发糊；与 Windows 的字体、字重、柔边/辉光参数一致。
 - 歌词流畅度：Linux 关闭「专辑动态封面」视频层（`supportsDynamicAlbumCover = !isLinuxDesktop`），设置页与播放页「界面设置」对应开关隐藏。实测开启时内嵌 1080×1080 视频纹理把逐帧歌词从 60fps 拖到约 40fps；关闭后稳定 59–60fps，`build` 0.4–1.1ms、`raster` 1.4–2.8ms。
 - 歌词字号：Linux 当前行默认字号 40（Windows 50）；保留 60fps 平滑时钟、逐层 `RepaintBoundary` 与按行换行平衡。
 - 播放崩溃修复：`libflutter_linux_gtk.so` 导出无版本 `_Unwind_*` 符号，而系统 `libmpv` 的 LuaJIT 需要版本化 `_Unwind_RaiseException@GCC_3.0`。`runner/CMakeLists.txt` 通过 `--no-as-needed` 提前链接 `libgcc_s`，使动态加载器优先解析系统符号，修复 mpv Lua 脚本抛错时的 SIGSEGV。

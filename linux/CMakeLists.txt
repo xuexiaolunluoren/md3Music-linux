@@ -134,6 +134,15 @@ install(FILES "${KUGOU_SERVER_SO}"
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/../web/icons/Icon-512.png"
   DESTINATION "${INSTALL_BUNDLE_DATA_DIR}" RENAME md3music.png
   COMPONENT Runtime)
+
+# MD3Music Linux port: bundle the same MD3MusicSans (Noto Sans SC Medium subset)
+# used by the Windows build so lyrics/UI render with identical glyphs and weight.
+install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/../windows/runner/fonts/MD3MusicSans.ttf"
+  DESTINATION "${INSTALL_BUNDLE_DATA_DIR}/fonts"
+  COMPONENT Runtime)
+install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/../windows/runner/fonts/OFL.txt"
+  DESTINATION "${INSTALL_BUNDLE_DATA_DIR}/fonts"
+  COMPONENT Runtime)
 install(PROGRAMS "${CMAKE_CURRENT_SOURCE_DIR}/desktop/install-desktop-entry.sh"
   DESTINATION "${CMAKE_INSTALL_PREFIX}"
   COMPONENT Runtime)

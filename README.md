@@ -109,6 +109,7 @@ bash linux/package_linux.sh        # 生成 dist/md3music-linux-x86_64.tar.gz
 - **安全存储**：Linux 写入 `~/.local/share/com.md3music.md3music/secure_store.json`（权限 0600，明文；Android/iOS/Windows 保持原有安全存储）。
 - **桌面集成**：新增 MPRIS2 服务；`my_application.cc` 动态加载 `libayatana-appindicator3.so.1` / `libappindicator3.so.1` 提供托盘与关闭到托盘，恢复主窗口时处理 Wayland 下隐藏再显示的黑窗问题；单实例由 `GApplication` 保证，重复启动会唤起已有窗口。
 - **播放稳定性修复**：`linux/runner/CMakeLists.txt` 提前链接系统 `libgcc_s`，避免 Flutter 导出的无版本 `_Unwind_*` 符号抢占 LuaJIT 的版本化异常展开符号导致 libmpv 播放崩溃；`playback_error_event_gate.dart` 在曲尾 2 秒内把解码错误视为正常结束并切歌；空队列时 `resume()` 直接返回。
+- **字体与 Windows 一致**：bundle 内置与 Windows 便携版相同的 `data/fonts/MD3MusicSans.ttf`（Noto Sans SC Medium 500，OFL 许可），启动时注册为全局/歌词默认字体；字重高于 500 回落到 500，避免 Linux 系统字体（文泉驿正黑等单档字族）做假粗体合成导致笔画发糊。
 - **歌词卡顿修复**：实测全屏播放页开启「专辑动态封面」时，内嵌 1080×1080 视频纹理会把逐帧歌词从稳定 60fps（`build` ≈ 0.5–1ms / `raster` ≈ 2ms）拖到约 40fps（帧间隔 25–50ms，UI/GPU 耗时本身正常）；Linux 版因此关闭动态封面视频层并隐藏对应开关（`supportsDynamicAlbumCover`），静态封面兜底。歌词层本身保留 60fps 平滑时钟与分层 `RepaintBoundary` 优化。
 - **跨发行版打包**：插件 RUNPATH 统一为 `$ORIGIN`；预编译包不写死 `/usr/lib/libmpv.so.2`，由 `md3music` 启动器根据目标系统实际路径创建兼容链接；`fix_bundle_runtime.sh` 和 `package_linux.sh` 可复现构建产物。
 
